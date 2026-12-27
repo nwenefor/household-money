@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Household pay tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f5ee);--mute:light-dark(#5b6168,#9fb3a8);--g:#00a862;--gd:light-dark(#007a47,#3fd18f);--w:light-dark(#2f6fde,#7aa7ff);--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#dfe6e2,#1d3a2b);--red:light-dark(#c62828,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#00a862">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script>window.appReady=new Promise(r=>{window.__resolveApp=r});</script>
+<script type="module" src="firebase-app.js"></script>
+</head>
+<body>
+<style>
+.appnav{display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;padding-top:max(10px,env(safe-area-inset-top))}
+.appnav a{color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:500}
+.appnav a.on{background:var(--ink);color:var(--bg)}
+.appnav .sp{flex:1}.appnav .em{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+.appnav button{min-height:36px;font-size:14px;padding:0 12px}
+</style>
+<nav class="appnav"><a href="household.html" class="on">Household</a><a href="bmg.html" class="">BMG</a><span class="sp"></span><span id="who-email" class="em"></span><button type="button" id="signout">Sign out</button></nav>
+
+<style>
+header{padding:20px 0 12px}
+header .wrap{display:flex;gap:12px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:clamp(28px,6vw,44px)}
+header p{margin:4px 0 0;color:var(--mute)}
+.band{background:var(--g);color:#04140c}
+.band .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;padding-top:22px;padding-bottom:22px}
+.band .fig{font-size:clamp(44px,10vw,72px)}
+.band small{display:block;font-size:15px;opacity:.85}
+.split{display:flex;height:28px;border-radius:8px;overflow:hidden;background:rgba(4,20,12,.15);margin:10px 0 6px}
+.split i{display:block;height:100%;transition:width .3s}
+.mini{font-size:14px;display:grid;gap:2px}
+.mini div{display:flex;justify-content:space-between;gap:10px}
+#status{font-size:13px;margin-top:10px;opacity:.9}
+#short{font-weight:600;margin-top:6px}
+.sends{background:rgba(255,255,255,.9);color:#0b0b10;border-radius:14px;padding:6px 14px}
+.send{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #dfe6e2}
+.send:last-child{border-bottom:0}
+.send .nm{font-weight:600}
+.send .sub{font-size:13px;color:#5b6168}
+.send .amt{font:600 22px "Space Grotesk",sans-serif}
+.send button{min-height:40px;font-size:14px;border-color:#c7d3cc;background:#fff;color:#0b0b10}
+.send button.done{background:#04140c;color:#eafaf2;border-color:#04140c}
+.sends h3{font-size:18px;padding:8px 0 2px}
+@media(max-width:820px){.band .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div class="wrap">
+  <div><h1>Household pay tracker</h1><p>What to send to each account every payday, and where every account stands.</p></div>
+  <label style="min-width:170px;display:grid;gap:4px;font-size:14px;color:var(--mute)">Payday <input id="payDate" type="date" aria-label="Payday"></label>
+</div></header>
+<section class="band"><div class="wrap">
+  <div>
+    <small>Send to savings this payday</small>
+    <div class="fig" id="sendTotal">$0</div>
+    <small id="inLine">Money in: $0</small>
+    <div class="split" id="split" role="img" aria-label="Where this payday's money goes"></div>
+    <div class="mini" id="mini"></div>
+    <div id="short" class="hide"></div>
+    <div id="status">Loading…</div>
+  </div>
+  <div class="sends">
+    <h3>Did you move it?</h3>
+    <div id="sends"></div>
+  </div>
+</div></section>
+
+<style>
+.check{background:var(--mist);margin:0}
+.check .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+.check p{margin:0;font-weight:500;flex:1 1 280px}
+.check .btns{display:flex;gap:8px}
+.check .btns button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wd{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 100%}
+.wd input{flex:1 1 140px;width:auto}
+.wd button{background:var(--g);color:#04140c;border:0;font-weight:600}
+</style>
+<section class="check"><div class="wrap">
+  <p id="qText">This week: did you take money out of the emergency fund?</p>
+  <div class="btns"><button type="button" id="qNo" aria-pressed="false">No</button><button type="button" id="qYes" aria-pressed="false">Yes</button></div>
+  <div class="wd hide" id="wdBox">
+    <input id="wdAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="How much ($)" aria-label="Amount taken out">
+    <input id="wdWhy" type="text" placeholder="What for (e.g. car repair)" aria-label="What for" autocomplete="off">
+    <button type="button" id="wdSave">Save withdrawal</button>
+  </div>
+</div></section>
+
+<style>
+.accts{padding:26px 0 8px}
+.accts h2,.main h2,.lower h2{font-size:24px;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.card .nm{font-weight:600}
+.card .bal{font:500 28px/1 "Space Grotesk",sans-serif}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--g);transition:width .3s}
+.card .meta{font-size:13px;color:var(--mute)}
+.card svg{width:100%;height:44px;display:block}
+.recent{font-size:13px;display:grid;gap:2px}
+.recent div{display:flex;justify-content:space-between;gap:8px}
+.recent .neg{color:var(--red)}
+</style>
+<section class="wrap accts">
+  <h2>Accounts</h2>
+  <div class="cards" id="cards"></div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;padding:24px 0 16px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+form{background:var(--mist);border-radius:14px;padding:16px;display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.go{background:var(--g);color:#04140c;border:0;font-weight:600}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpis div{border-top:3px solid var(--line);padding-top:6px}
+.kpis div.b{border-color:var(--g)}.kpis div.wf{border-color:var(--w)}
+.kpis b{display:block;font:500 24px/1.1 "Space Grotesk",sans-serif}
+.kpis span{font-size:13px;color:var(--mute)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mhead h2{margin:0!important}
+.mhead select{width:auto}
+.vs{font-size:14px;color:var(--mute);margin:0 0 14px}
+.vs b{color:var(--ink)}
+.months{display:grid;gap:5px;margin-bottom:16px}
+.m{display:grid;grid-template-columns:3em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:14px}
+.m .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+.m .bar i{display:block;height:100%}
+.m b{text-align:right;font-weight:500}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+li .t{font-weight:500}
+li .s{font-size:13px;color:var(--mute)}
+li .a{font:500 17px "Space Grotesk",sans-serif;text-align:right}
+li .a.neg{color:var(--red)}
+li button{min-height:36px;padding:0 10px;font-size:13px}
+.empty{color:var(--mute);padding:16px 0;display:block}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+</style>
+<div class="wrap main">
+<section>
+  <h2>Add a paycheck</h2>
+  <div class="tabs" id="who">
+    <button type="button" data-w="Brandon" aria-pressed="true">Brandon</button>
+    <button type="button" data-w="Wife" aria-pressed="false">Wife</button>
+  </div>
+  <form id="f">
+    <div class="row2">
+      <label>Date<input id="fDate" type="date" required></label>
+      <label>Amount ($)<input id="fAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required></label>
+    </div>
+    <label>Note<input id="fNote" type="text" placeholder="Optional, e.g. overtime" autocomplete="off"></label>
+    <button class="go" type="submit" id="save">Save paycheck</button>
+  </form>
+  <h2 style="margin-top:24px">Record any other move</h2>
+  <form id="mv">
+    <div class="row2">
+      <label>Account<select id="mvAcct"></select></label>
+      <label>Type<select id="mvKind"><option value="in">Put money in</option><option value="out">Took money out</option></select></label>
+    </div>
+    <div class="row2">
+      <label>Date<input id="mvDate" type="date"></label>
+      <label>Amount ($)<input id="mvAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+    </div>
+    <label>Note<input id="mvNote" type="text" placeholder="Optional" autocomplete="off"></label>
+    <button class="go" type="submit" id="mvSave">Save move</button>
+  </form>
+</section>
+<section>
+  <div class="mhead"><h2 id="mTitle">This month</h2><select id="month" aria-label="Month"></select></div>
+  <div class="kpis">
+    <div class="b"><span>Brandon</span><b id="kB">$0</b></div>
+    <div class="wf"><span>Wife</span><b id="kW">$0</b></div>
+    <div><span>Household</span><b id="kH">$0</b></div>
+  </div>
+  <p class="vs" id="vs"></p>
+  <div class="months" id="months" aria-label="Household income by month"></div>
+  <div class="tabs" id="lf">
+    <button type="button" data-l="pay" aria-pressed="true">Paychecks</button>
+    <button type="button" data-l="moves" aria-pressed="false">Account history</button>
+  </div>
+  <ul id="list"></ul>
+</section>
+</div>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px;padding:8px 0 48px}
+@media(max-width:860px){.lower{grid-template-columns:minmax(0,1fr)}}
+.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:6px 6px 6px 0;border-bottom:1px solid var(--line)}
+td{padding:6px 6px 6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td input{min-height:38px}
+td.x button{min-height:38px;padding:0 10px;font-size:13px}
+.tbl{overflow-x:auto}
+.tbl table{min-width:520px}
+.addb{background:var(--bg);color:var(--ink);border:1px solid var(--line);margin-top:10px}
+</style>
+<div class="wrap lower">
+<section>
+  <h2>Settings</h2>
+  <div class="sets">
+    <label>Brandon's weekly pay<input id="sB" type="number" min="0" step="1"></label>
+    <label>Wife's pay per check<input id="sW" type="number" min="0" step="1"></label>
+    <label>Wife's next payday (every 2 weeks)<input id="sWa" type="date"></label>
+    <label>Weekly spending<input id="sSp" type="number" min="0" step="1"></label>
+    <label>Mortgage<input id="sM" type="number" min="0" step="1"></label>
+  </div>
+  <h2 style="margin-top:24px">Accounts and rules</h2>
+  <div class="tbl"><table><thead><tr><th>Account</th><th>Each Brandon payday</th><th>Starts</th><th>Target</th><th></th></tr></thead><tbody id="acctRows"></tbody></table></div>
+  <button type="button" class="addb" id="addAcct">Add an account</button>
+  <p class="hint" style="margin-top:8px">Each payday, money goes in this order: bills and spending, then the fixed amounts, then mortgage savings up to the mortgage, then the rest to the cushion. Changes save for both of you.</p>
+</section>
+<section>
+  <h2>Bills paid from paychecks</h2>
+  <div class="tbl"><table><thead><tr><th>Bill</th><th>Amount</th><th>Day of month</th><th></th></tr></thead><tbody id="bills"></tbody></table></div>
+  <button type="button" class="addb" id="addBill">Add a bill</button>
+  <p class="hint" style="margin-top:8px">The mortgage isn't here because it's paid from mortgage savings. A bill counts in a payday's plan if it's due that day or in the 6 days after.</p>
+</section>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const r2=n=>Math.round(n*100)/100;
+const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const HUES=['#04140c','#0aa38a','#7b4fd6','#d4891c','#c2417a','#2f6fde'];
+const DEF={bWeekly:0,wPer:0,wAnchor:'',spend:0,mortgage:0,
+ accounts:[
+  {id:'mortgage',name:'Mortgage savings',type:'fill'},
+  {id:'efund',name:'Emergency fund',type:'fixed',per:0,start:'',target:0},
+  {id:'cushion',name:'Cushion (extra)',type:'rest',target:0}],
+ bills:[]};
+const S={pays:[],moves:[],checks:{},set:structuredClone(DEF),who:'Brandon',month:ymd(new Date()).slice(0,7),payDate:null,loaded:false,list:'pay',q:null};
+let db=null;const SET='settings/household';
+
+const accts=()=>S.set.accounts||[];
+const acctName=id=>(accts().find(a=>a.id===id)||{name:id}).name;
+const hueOf=id=>{const i=accts().findIndex(a=>a.id===id);return HUES.at(Math.max(0,i)%HUES.length)};
+const weekStart=ds=>{const d=parse(ds);d.setDate(d.getDate()-((d.getDay()+2)%7));return ymd(d)};
+function nextFriday(){const d=new Date();d.setDate(d.getDate()+((5-d.getDay()+7)%7));return ymd(d)}
+function wifePaysOn(ds){if(!S.set.wAnchor)return false;const diff=Math.round((parse(ds)-parse(S.set.wAnchor))/864e5);return diff%14===0}
+const balance=(id,skipPay)=>S.moves.filter(m=>m.account===id&&!(skipPay&&m.payday===skipPay)).reduce((a,m)=>a+(+m.amount||0),0);
+const target=a=>a.type==='fill'?(+S.set.mortgage||0):(+a.target||0);
+
+function plan(){
+  const ds=S.payDate,d=parse(ds),day=d.getDate(),len=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  const logged=S.pays.filter(p=>p.date===ds),fromLog=logged.length>0;
+  let inB,inW;
+  if(fromLog){inB=logged.filter(p=>p.who==='Brandon').reduce((a,p)=>a+(+p.amount||0),0);inW=logged.filter(p=>p.who==='Wife').reduce((a,p)=>a+(+p.amount||0),0)}
+  else{inB=d.getDay()===5?+S.set.bWeekly||0:0;inW=wifePaysOn(ds)?+S.set.wPer||0:0}
+  const income=inB+inW;
+  const bills=(S.set.bills||[]).reduce((a,b)=>{const bd=+b.day;if(!(bd>=1&&bd<=31))return a;return ((bd-day)%len+len)%len<7?a+(+b.amount||0):a},0);
+  const spend=+S.set.spend||0;
+  let left=income-bills-spend;const short=Math.max(0,-left);
+  const sends=[];
+  for(const a of accts().filter(x=>x.type==='fixed')){
+    if(!(inB>0)||(a.start&&ds<a.start))continue;
+    const per=+a.per||0;if(!(per>0))continue;
+    const amt=r2(Math.max(0,Math.min(per,left)));left-=amt;
+    sends.push({a,amt,why:`${money(per)} every Brandon payday`});
+  }
+  const mA=accts().find(x=>x.type==='fill');
+  if(mA){const need=Math.max(0,(+S.set.mortgage||0)-balance(mA.id,ds));const amt=r2(Math.max(0,Math.min(left,need)));left-=amt;sends.push({a:mA,amt,why:need>0?`${money(need)} still needed for the mortgage`:'Mortgage money is all set'})}
+  const rA=accts().find(x=>x.type==='rest');
+  if(rA){const amt=r2(Math.max(0,left));left-=amt;sends.push({a:rA,amt,why:'Whatever is left'})}
+  return {income,fromLog,bills,spend,short,sends};
+}
+
+function spark(id){
+  const ms=S.moves.filter(m=>m.account===id).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.created||0)-(b.created||0));
+  if(ms.length<2)return '<svg viewBox="0 0 200 44" aria-hidden="true"><line x1="0" y1="40" x2="200" y2="40" stroke="var(--line)"/></svg>';
+  let run=0;const pts=ms.map(m=>run+=(+m.amount||0));const all=[0,...pts],mx=Math.max(1,...all),mn=Math.min(0,...all);
+  const xy=all.map((v,i)=>`${(i/(all.length-1)*200).toFixed(1)},${(40-(v-mn)/(mx-mn)*36).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy}" fill="none" stroke="${hueOf(id)==='#04140c'?'var(--g)':hueOf(id)}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function render(){
+  const p=plan();
+  const doneOf=id=>S.moves.find(m=>m.id===`p_${S.payDate}_${id}`);
+  const total=p.sends.reduce((a,s)=>a+s.amt,0);
+  $('sendTotal').textContent=money(total);
+  $('inLine').textContent=`Money in: ${money(p.income)}`+(p.fromLog?'':' (planned, no paychecks logged for this date)');
+  const parts=[['Bills (next 7 days)',p.bills,'#2f6fde'],['Weekly spending',p.spend,'#f07233'],...p.sends.map(s=>[s.a.name,s.amt,hueOf(s.a.id)])];
+  const tot=Math.max(1,p.income);
+  $('split').innerHTML=parts.map(([l,v,c])=>v>0?`<i style="width:${Math.min(100,v/tot*100).toFixed(1)}%;background:${c}" title="${esc(l)}"></i>`:'').join('');
+  $('mini').innerHTML=parts.map(([l,v,c])=>`<div><span><span class="dot" style="background:${c}"></span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
+  $('short').classList.toggle('hide',p.short<=0);
+  $('short').textContent=p.short>0?`Short by ${money(p.short)} this payday. Spend less or use the cushion.`:'';
+  $('sends').innerHTML=p.sends.length?p.sends.map(s=>{const dn=doneOf(s.a.id);const amt=dn?+dn.amount:s.amt;return `<div class="send"><div><div class="nm">${esc(s.a.name)}</div><div class="sub">${dn?'Moved. Balance updated.':esc(s.why)}</div></div><div class="amt">${money(amt)}</div><button type="button" class="${dn?'done':''}" data-send="${esc(s.a.id)}" data-amt="${s.amt}" ${(!dn&&!(s.amt>0))||!S.loaded?'disabled':''} aria-label="${dn?'Undo, not moved yet':'Yes, I moved it'}">${dn?'Moved \u2713':'Yes, moved'}</button></div>`}).join('')+(()=>{const mA=accts().find(x=>x.type==='fill');const b=mA?balance(mA.id):0;return mA&&b>0?`<div class="send"><div><div class="nm">Paid the mortgage?</div><div class="sub">Takes ${money(b)} out of mortgage savings</div></div><div></div><button type="button" id="paidBtn">Yes, paid</button></div>`:''})():'<p>No paychecks on this date.</p>';
+
+  const wk=weekStart(S.payDate),chk=S.checks[wk];
+  const ef=accts().find(a=>a.id==='efund');
+  $('qText').textContent=`Week of ${MON[parse(wk).getMonth()]} ${parse(wk).getDate()}: did you take money out of the ${ef?ef.name.toLowerCase():'emergency fund'}?`;
+  $('qNo').setAttribute('aria-pressed',chk==='no');$('qYes').setAttribute('aria-pressed',chk==='yes'||S.q==='yes');
+  $('wdBox').classList.toggle('hide',!(S.q==='yes'));
+
+  $('cards').innerHTML=accts().map(a=>{
+    const b=balance(a.id),t=target(a),pct=t>0?Math.min(100,Math.max(0,b/t*100)):0;
+    const rec=S.moves.filter(m=>m.account===a.id).sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.created||0)-(x.created||0)).slice(0,3);
+    const rule=a.type==='fill'?'Filled up to the mortgage each month':a.type==='rest'?'Gets whatever is left':`${money(+a.per||0)} every Brandon payday${a.start?' from '+MON[parse(a.start).getMonth()]+' '+parse(a.start).getDate():''}`;
+    return `<div class="card"><div class="top"><span class="nm"><span class="dot" style="background:${hueOf(a.id)}"></span>${esc(a.name)}</span><span class="bal">${money(b)}</span></div>${t>0?`<div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div><div class="meta">${Math.round(pct)}% of ${money(t)}</div>`:''}${spark(a.id)}<div class="meta">${esc(rule)}</div><div class="recent">${rec.map(m=>`<div><span>${esc(m.date)} ${esc(m.note||'')}</span><b class="${+m.amount<0?'neg':''}">${+m.amount<0?'\u2212':'+'}${money(Math.abs(+m.amount||0))}</b></div>`).join('')||'<div><span>No moves yet</span></div>'}</div></div>`;
+  }).join('');
+
+  const months=new Set([S.month,ymd(new Date()).slice(0,7),...S.pays.map(x=>(x.date||'').slice(0,7)),...S.moves.map(x=>(x.date||'').slice(0,7))].filter(Boolean));
+  const ml=[...months].sort().reverse(),sel=$('month');
+  if(sel.options.length!==ml.length||[...sel.options].some((o,i)=>o.value!==ml.at(i)))sel.innerHTML=ml.map(m=>`<option value="${esc(m)}">${MON[+m.slice(5,7)-1]} ${esc(m.slice(0,4))}</option>`).join('');
+  sel.value=S.month;
+  const rows=S.pays.filter(x=>(x.date||'').startsWith(S.month));
+  const b=rows.filter(x=>x.who==='Brandon').reduce((a,x)=>a+(+x.amount||0),0),w=rows.filter(x=>x.who==='Wife').reduce((a,x)=>a+(+x.amount||0),0);
+  $('kB').textContent=money(b);$('kW').textContent=money(w);$('kH').textContent=money(b+w);
+  $('mTitle').textContent=`${MON[+S.month.slice(5,7)-1]} ${S.month.slice(0,4)}`;
+  const [yy,mm]=S.month.split('-').map(Number),mlen=new Date(yy,mm,0).getDate();let nf=0,nw=0;
+  for(let i=1;i<=mlen;i++){const dd=new Date(yy,mm-1,i);if(dd.getDay()===5)nf++;if(wifePaysOn(ymd(dd)))nw++}
+  const exp=nf*(+S.set.bWeekly||0)+nw*(+S.set.wPer||0),diff=b+w-exp;
+  $('vs').innerHTML=`Planned for this month: <b>${money(exp)}</b> (${nf} of Brandon's paydays, ${nw} of hers). ${rows.length?`Received so far: <b>${money(b+w)}</b>, ${diff>=0?'ahead by':'still to come'} <b>${money(Math.abs(diff))}</b>.`:'No paychecks logged yet.'}`;
+  const yr=S.month.slice(0,4),byB=Array(12).fill(0),byW=Array(12).fill(0);
+  for(const x of S.pays)if((x.date||'').startsWith(yr)){const i=+x.date.slice(5,7)-1;if(x.who==='Wife')byW[i]+=+x.amount||0;else byB[i]+=+x.amount||0}
+  const mx=Math.max(1,...byB.map((v,i)=>v+byW.at(i)));
+  $('months').innerHTML=byB.map((v,i)=>`<div class="m"><span>${MON[i]}</span><div class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:var(--g)"></i><i style="width:${(byW.at(i)/mx*100).toFixed(1)}%;background:var(--w)"></i></div><b>${money(v+byW.at(i))}</b></div>`).join('');
+
+  for(const x of $('lf').children)x.setAttribute('aria-pressed',x.dataset.l===S.list);
+  if(S.list==='pay'){
+    const shown=rows.slice().sort((a,c)=>(c.date||'').localeCompare(a.date||'')||(c.created||0)-(a.created||0));
+    $('list').innerHTML=shown.length?shown.map(x=>`<li><div><div class="t"><span class="dot" style="background:${x.who==='Wife'?'var(--w)':'var(--g)'}"></span>${esc(x.who)}</div><div class="s">${[x.date,x.note].filter(Boolean).map(esc).join(' · ')}</div></div><div class="a">${money(+x.amount||0)}</div><button type="button" data-delp="${esc(x.id)}" aria-label="Delete paycheck">Delete</button></li>`).join(''):`<li><span class="empty">No paychecks for this month yet.</span></li>`;
+  }else{
+    const mv=S.moves.filter(m=>(m.date||'').startsWith(S.month)).sort((a,c)=>(c.date||'').localeCompare(a.date||'')||(c.created||0)-(a.created||0));
+    $('list').innerHTML=mv.length?mv.map(m=>`<li><div><div class="t"><span class="dot" style="background:${hueOf(m.account)}"></span>${esc(acctName(m.account))}</div><div class="s">${[m.date,m.note].filter(Boolean).map(esc).join(' · ')}</div></div><div class="a ${+m.amount<0?'neg':''}">${+m.amount<0?'\u2212':'+'}${money(Math.abs(+m.amount||0))}</div><button type="button" data-delm="${esc(m.id)}" aria-label="Delete move">Delete</button></li>`).join(''):`<li><span class="empty">No account moves this month yet.</span></li>`;
+  }
+}
+
+function renderSettings(){
+  const s=S.set,act=document.activeElement;
+  const put=(id,v)=>{if($(id)!==act)$(id).value=v??''};
+  put('sB',s.bWeekly);put('sW',s.wPer);put('sWa',s.wAnchor);put('sSp',s.spend);put('sM',s.mortgage);
+  if(!$('acctRows').contains(act))$('acctRows').innerHTML=accts().map((a,i)=>`<tr><td><input data-ai="${i}" data-k="name" value="${esc(a.name)}" aria-label="Account name"></td><td>${a.type==='fixed'?`<input data-ai="${i}" data-k="per" type="number" min="0" step="1" value="${esc(a.per)}" aria-label="Amount each payday">`:`<span class="hint">${a.type==='fill'?'Fills to mortgage':'The rest'}</span>`}</td><td>${a.type==='fixed'?`<input data-ai="${i}" data-k="start" type="date" value="${esc(a.start||'')}" aria-label="Start date">`:''}</td><td>${a.type==='fill'?`<span class="hint">${money(+s.mortgage||0)}</span>`:`<input data-ai="${i}" data-k="target" type="number" min="0" step="1" value="${esc(a.target??'')}" aria-label="Target">`}</td><td class="x">${a.type==='fixed'&&a.id!=='efund'?`<button type="button" data-arm="${i}" aria-label="Remove account">Remove</button>`:''}</td></tr>`).join('');
+  if(!$('bills').contains(act))$('bills').innerHTML=(s.bills||[]).map((b,i)=>`<tr><td><input data-i="${i}" data-k="name" value="${esc(b.name)}" aria-label="Bill name"></td><td><input data-i="${i}" data-k="amount" type="number" min="0" step="1" value="${esc(b.amount)}" aria-label="Amount"></td><td><input data-i="${i}" data-k="day" type="number" min="1" max="31" step="1" value="${esc(b.day)}" aria-label="Day of month"></td><td class="x"><button type="button" data-rm="${i}" aria-label="Remove bill">Remove</button></td></tr>`).join('');
+  const cur=$('mvAcct').value;$('mvAcct').innerHTML=accts().map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');if(cur)$('mvAcct').value=cur;
+}
+
+let saveT=null,saving=false,pending=false;
+function saveSet(){
+  clearTimeout(saveT);
+  saveT=setTimeout(async()=>{
+    if(!db||!S.loaded)return;
+    if(saving){pending=true;return}
+    saving=true;
+    try{await db.doc(SET).set(JSON.parse(JSON.stringify(S.set)));$('status').textContent='Saved for both of you.'}
+    catch(e){$('status').textContent='Couldn\u2019t save. Check you\u2019re signed in with a household account.'}
+    saving=false;if(pending){pending=false;saveSet()}
+  },500);
+}
+async function addMove(m,id){
+  id=id||uid();
+  if(db){await db.doc('moves/'+id).set(m)}else{S.moves.push({...m,id});render()}
+}
+async function delMove(id){if(db)await db.doc('moves/'+id).delete();else{S.moves=S.moves.filter(x=>x.id!==id);render()}}
+
+const numSet=(id,k)=>$(id).addEventListener('change',e=>{const v=+e.target.value;if(v>=0){S.set[k]=v;render();renderSettings();saveSet()}});
+numSet('sB','bWeekly');numSet('sW','wPer');numSet('sSp','spend');numSet('sM','mortgage');
+$('sWa').addEventListener('change',e=>{if(e.target.value){S.set.wAnchor=e.target.value;render();saveSet()}});
+$('acctRows').addEventListener('change',e=>{const t=e.target,i=+t.dataset.ai,k=t.dataset.k;const a=accts().at(i);if(!a||!k)return;a[k]=k==='name'||k==='start'?t.value.trim():(+t.value||0);render();saveSet()});
+$('acctRows').addEventListener('click',e=>{const r=e.target.closest('button[data-arm]');if(!r)return;if(r.dataset.armed!=='1'){r.dataset.armed='1';r.textContent='Sure?';return}S.set.accounts.splice(+r.dataset.arm,1);renderSettings();render();saveSet()});
+$('addAcct').addEventListener('click',()=>{const rest=S.set.accounts.findIndex(a=>a.type==='rest');const n={id:'a'+Date.now().toString(36),name:'New fund',type:'fixed',per:0,start:nextFriday(),target:0};if(rest>=0)S.set.accounts.splice(rest,0,n);else S.set.accounts.push(n);renderSettings();render();saveSet()});
+$('bills').addEventListener('change',e=>{const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!k)return;const b=(S.set.bills||[]).at(i);if(!b)return;b[k]=k==='name'?t.value.trim():+t.value||0;render();saveSet()});
+$('bills').addEventListener('click',e=>{const r=e.target.closest('button[data-rm]');if(!r)return;S.set.bills.splice(+r.dataset.rm,1);renderSettings();render();saveSet()});
+$('addBill').addEventListener('click',()=>{S.set.bills.push({name:'New bill',amount:0,day:1});renderSettings();render();saveSet()});
+
+$('sends').addEventListener('click',async e=>{
+  const pb=e.target.closest('#paidBtn');
+  if(pb){
+    if(pb.dataset.armed!=='1'){pb.dataset.armed='1';pb.textContent='Sure? Tap again';setTimeout(()=>{if(pb.isConnected){pb.dataset.armed='';pb.textContent='Yes, paid'}},3000);return}
+    const mA=accts().find(x=>x.type==='fill');const bal=balance(mA.id);
+    try{await addMove({account:mA.id,amount:-r2(bal),date:ymd(new Date()),note:'Mortgage paid',kind:'paid',created:Date.now()});$('status').textContent='Mortgage marked paid.'}catch(err){$('status').textContent='Couldn\u2019t save. Check you\u2019re signed in with a household account.'}
+    return;
+  }
+  const b=e.target.closest('button[data-send]');if(!b)return;
+  const id=b.dataset.send,mid=`p_${S.payDate}_${id}`,ex=S.moves.find(m=>m.id===mid);
+  b.disabled=true;
+  try{
+    if(ex)await delMove(mid);
+    else await addMove({account:id,amount:r2(+b.dataset.amt||0),date:S.payDate,payday:S.payDate,note:'Payday transfer',kind:'payday',created:Date.now()},mid);
+  }catch(err){$('status').textContent='Couldn\u2019t save. Check you\u2019re signed in with a household account.'}
+  b.disabled=false;
+});
+
+async function setCheck(v){
+  const wk=weekStart(S.payDate);
+  if(db){try{await db.doc('checks/'+wk).set({efund:v,at:Date.now()})}catch(e){$('status').textContent='Couldn\u2019t save. Check you\u2019re signed in with a household account.'}}
+  else{S.checks[wk]=v;render()}
+}
+$('qNo').addEventListener('click',()=>{S.q=null;setCheck('no')});
+$('qYes').addEventListener('click',()=>{S.q='yes';render();$('wdAmt').focus()});
+$('wdSave').addEventListener('click',async()=>{
+  const amt=r2(+$('wdAmt').value||0);if(!(amt>0)){$('wdAmt').focus();return}
+  const ef=accts().find(a=>a.id==='efund')||accts().at(0);
+  try{await addMove({account:ef.id,amount:-amt,date:ymd(new Date()),note:$('wdWhy').value.trim()||'Withdrawal',kind:'withdraw',created:Date.now()});await setCheck('yes');$('wdAmt').value='';$('wdWhy').value='';S.q=null;render();$('status').textContent='Withdrawal saved. Balance updated.'}
+  catch(e){$('status').textContent='Couldn\u2019t save. Check you\u2019re signed in with a household account.'}
+});
+
+$('mv').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const amt=r2(+$('mvAmt').value||0);if(!(amt>0)){$('mvAmt').focus();return}
+  const out=$('mvKind').value==='out';
+  $('mvSave').disabled=true;
+  try{await addMove({account:$('mvAcct').value,amount:out?-amt:amt,date:$('mvDate').value||ymd(new Date()),note:$('mvNote').value.trim(),kind:out?'withdraw':'deposit',created:Date.now()});$('mvAmt').value='';$('mvNote').value='';$('status').textContent='Move saved. Balance updated.'}
+  catch(e){$('status').textContent='Couldn\u2019t save. Check you\u2019re signed in with a household account.'}
+  $('mvSave').disabled=false;
+});
+
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.who=b.dataset.w;for(const x of $('who').children)x.setAttribute('aria-pressed',x===b)});
+$('lf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.list=b.dataset.l;render()});
+$('month').addEventListener('change',e=>{S.month=e.target.value;render()});
+$('payDate').addEventListener('change',e=>{if(e.target.value){S.payDate=e.target.value;S.q=null;render()}});
+
+$('f').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const amt=r2(+$('fAmt').value||0);if(!(amt>0)){$('fAmt').focus();return}
+  const x={who:S.who,date:$('fDate').value||ymd(new Date()),amount:amt,note:$('fNote').value.trim(),created:Date.now()};
+  $('save').disabled=true;
+  try{
+    if(db)await db.doc('paychecks/'+uid()).set(x);else{S.pays.push({...x,id:uid()});render()}
+    $('fAmt').value='';$('fNote').value='';
+    S.payDate=x.date;$('payDate').value=x.date;S.month=x.date.slice(0,7);render();
+    $('status').textContent='Paycheck saved.';
+  }catch(e){$('status').textContent='Couldn\u2019t save. Check you\u2019re signed in with a household account.'}
+  $('save').disabled=false;
+});
+
+$('list').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button[data-delp],button[data-delm]');if(!b)return;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Sure?';setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent='Delete'}},3000);return}
+  try{
+    if(b.dataset.delp){if(db)await db.doc('paychecks/'+b.dataset.delp).delete();else{S.pays=S.pays.filter(x=>x.id!==b.dataset.delp);render()}}
+    else await delMove(b.dataset.delm);
+  }catch(e){$('status').textContent='Couldn\u2019t delete. Check you\u2019re signed in with a household account.'}
+});
+
+S.payDate=nextFriday();$('payDate').value=S.payDate;$('fDate').value=ymd(new Date());$('mvDate').value=ymd(new Date());
+renderSettings();render();
+
+(async()=>{
+  const timer=setTimeout(()=>{$('status').textContent='Still connecting\u2026'},10000);
+  try{
+    const {db:d}=await window.appReady;
+    db=d;
+    const got={set:false,pays:false,moves:false};
+    const ready=()=>{if(got.set&&got.pays&&got.moves&&!S.loaded){S.loaded=true;$('status').textContent='Up to date for both of you.';render()}};
+    const fail=e=>{clearTimeout(timer);$('status').textContent=(e&&e.code==='permission-denied')?'This Google account isn\u2019t on the household list. Sign in with one of the two household accounts.':'Couldn\u2019t load. Reopen the app to try again.'};
+    d.doc(SET).onSnapshot(s=>{
+      if(s.exists){const v=structuredClone(s.data());S.set={...structuredClone(DEF),...v};if(!Array.isArray(v.accounts))S.set.accounts=structuredClone(DEF.accounts);if(!Array.isArray(v.bills))S.set.bills=structuredClone(DEF.bills)}
+      if(!s.metadata?.fromCache||s.exists)got.set=true;
+      renderSettings();render();ready();
+    },fail);
+    d.collection('paychecks').onSnapshot(snap=>{clearTimeout(timer);S.pays=snap.docs.map(x=>({...x.data(),id:x.id}));if(!snap.metadata?.fromCache)got.pays=true;render();ready()},fail);
+    d.collection('moves').onSnapshot(snap=>{S.moves=snap.docs.map(x=>({...x.data(),id:x.id}));if(!snap.metadata?.fromCache)got.moves=true;render();ready()},fail);
+    d.collection('checks').onSnapshot(snap=>{const c={};for(const x of snap.docs)c[x.id]=x.data().efund;S.checks=c;render()},()=>{});
+  }catch(e){clearTimeout(timer);$('status').textContent='Couldn\u2019t connect right now.'}
+})();
+}
+</script>
+</body>
+</html>
