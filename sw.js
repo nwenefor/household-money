@@ -1,5 +1,5 @@
 // Keeps the app's own files available offline. Data sync is handled by Firebase.
-const CACHE = "household-v1";
+const CACHE = "household-v2";
 const FILES = ["household.html", "bmg.html", "firebase-app.js", "firebase-config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
