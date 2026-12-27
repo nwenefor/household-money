@@ -1,17 +1,16 @@
-// 1) Paste your Firebase web app config here (Firebase console > Project settings > Your apps > Web app).
-//    These values are safe to put on GitHub: the security rules in firestore.rules protect the data.
+// Firebase web app config. These values are meant to be public:
+// the security rules in firestore.rules are what protect the data.
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyDxZpvAl_2QuH-gvX2hUG-rkwOo9Ca9wqk",
+  authDomain: "household-money-3d1a4.firebaseapp.com",
+  projectId: "household-money-3d1a4",
+  storageBucket: "household-money-3d1a4.firebasestorage.app",
+  messagingSenderId: "53633147864",
+  appId: "1:53633147864:web:bf45522e2f65ddfc9548ad"
 };
 
-// 2) The two Google accounts allowed into the shared Household data.
-//    Put the same two emails in firestore.rules: the rules are what actually lock the data.
+// Google accounts allowed into the shared Household data.
+// Add your wife's email here AND in the Firestore rules when you invite her.
 export const householdEmails = [
-  "your.email@gmail.com",
-  "wife.email@gmail.com"
+  "brandonmediagroupllc@gmail.com"
 ];

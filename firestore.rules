@@ -2,11 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Put your two Google account emails here, in lowercase.
+    // Household Google accounts, in lowercase. Add your wife's email to this list when you invite her.
     function isHousehold() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in ['your.email@gmail.com', 'wife.email@gmail.com'];
+        && request.auth.token.email.lower() in ['brandonmediagroupllc@gmail.com'];
     }
 
     // Shared household data: only the two household accounts can read or change it.
